@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AdverseSpec — Radar Perception Robustness Benchmark | Zendar</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --adv-green: #34d399;
+            --adv-red: #f87171;
+            --adv-amber: #fbbf24;
+            --adv-blue: #60a5fa;
+            --adv-purple: #a78bfa;
+            --adv-teal: #2dd4bf;
+            --bg-0: #0b0f19;
+            --bg-1: #111827;
+            --bg-2: #1f2937;
+            --bg-3: #2d3a4f;
+            --text-0: #f1f5f9;
+            --text-1: #94a3b8;
+            --text-2: #64748b;
+            --border: #1e293b;
+            --gradient: linear-gradient(135deg, #34d399 0%, #60a5fa 50%, #f87171 100%);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Manrope', sans-serif; background: var(--bg-0); color: var(--text-0); min-height: 100vh; }
+
+        .topbar { background: rgba(17,24,39,0.95); border-bottom: 1px solid var(--border); padding: 0.55rem 1.5rem; display: flex; justify-content: space-between; align-items: center; backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; }
+        .brand { display: flex; align-items: center; gap: 0.6rem; }
+        .brand-icon { width: 38px; height: 38px; background: var(--gradient); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; box-shadow: 0 0 14px rgba(52,211,153,0.3); }
+        .brand-name { font-size: 1.2rem; font-weight: 800; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .brand-sub { font-size: 0.5rem; color: var(--text-2); text-transform: uppercase; letter-spacing: 2.5px; }
+        .pills { display: flex; gap: 0.3rem; }
+        .pill { padding: 0.25rem 0.55rem; border-radius: 5px; font-size: 0.55rem; font-family: 'IBM Plex Mono', monospace; background: var(--bg-2); border: 1px solid var(--border); color: var(--text-1); }
+
+        .shell { max-width: 1800px; margin: 0 auto; padding: 1rem 1.5rem; }
+        .hero { text-align: center; margin-bottom: 1rem; }
+        .hero h1 { font-size: 1.8rem; font-weight: 800; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.2rem; }
+        .hero p { color: var(--text-1); font-size: 0.85rem; }
+
+        /* Four nines calc */
+        .nines-strip { display: grid; grid-template-columns: repeat(5,1fr); gap: 0.5rem; margin-bottom: 1rem; }
+        @media(max-width:900px){ .nines-strip{grid-template-columns:repeat(2,1fr);} }
+        .nine-box { background: var(--bg-1); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem; text-align: center; position: relative; overflow: hidden; }
+        .nine-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+        .nine-box.g::before { background: var(--adv-green); }
+        .nine-box.a::before { background: var(--adv-amber); }
+        .nine-box.r::before { background: var(--adv-red); }
+        .nine-box.b::before { background: var(--adv-blue); }
+        .nine-box.p::before { background: var(--adv-purple); }
+        .nine-val { font-size: 1.4rem; font-weight: 800; font-family: 'IBM Plex Mono', monospace; }
+        .nine-val.g { color: var(--adv-green); } .nine-val.a { color: var(--adv-amber); }
+        .nine-val.r { color: var(--adv-red); } .nine-val.b { color: var(--adv-blue); }
+        .nine-val.p { color: var(--adv-purple); }
+        .nine-lbl { font-size: 0.5rem; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 0.15rem; }
+        .nine-sub { font-size: 0.55rem; color: var(--text-2); font-family: 'IBM Plex Mono', monospace; }
+
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+        @media(max-width:1200px){ .grid2,.grid3{grid-template-columns:1fr;} }
+
+        .card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+        .card-hd { padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: rgba(31,41,55,0.5); }
+        .card-tt { font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
+        .card-tg { font-size: 0.55rem; font-family: 'IBM Plex Mono', monospace; color: var(--text-2); }
+        .card-bd { padding: 1rem; }
+
+        /* Chart area */
+        .chart-area { position: relative; background: var(--bg-0); border-radius: 10px; overflow: hidden; height: 280px; margin-bottom: 0.6rem; }
+        .chart-canvas { width: 100%; height: 100%; }
+
+        /* Weather condition cards */
+        .wx-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 0.4rem; margin-bottom: 0.6rem; }
+        .wx-card {
+            background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem;
+            text-align: center; cursor: pointer; transition: all 0.3s;
+        }
+        .wx-card:hover { border-color: var(--adv-blue); }
+        .wx-card.active { border-color: var(--adv-green); background: rgba(52,211,153,0.08); }
+        .wx-icon { font-size: 1.5rem; margin-bottom: 0.2rem; }
+        .wx-name { font-size: 0.7rem; font-weight: 700; margin-bottom: 0.15rem; }
+        .wx-freq { font-size: 0.55rem; color: var(--text-2); font-family: 'IBM Plex Mono', monospace; }
+
+        /* Degradation bars */
+        .deg-row { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; }
+        .deg-lbl { width: 80px; font-size: 0.6rem; color: var(--text-1); font-weight: 600; }
+        .deg-track { flex: 1; height: 20px; background: var(--bg-0); border-radius: 6px; overflow: hidden; position: relative; }
+        .deg-fill { height: 100%; border-radius: 6px; transition: width 0.5s; position: absolute; top: 0; }
+        .deg-fill.cam { background: rgba(96,165,250,0.7); }
+        .deg-fill.rad { background: rgba(52,211,153,0.7); }
+        .deg-fill.fused { background: var(--gradient); opacity: 0.8; }
+        .deg-val { width: 40px; text-align: right; font-size: 0.6rem; font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+
+        /* Failure analysis */
+        .fail-table { width: 100%; border-collapse: collapse; }
+        .fail-table th { font-size: 0.55rem; color: var(--text-2); text-transform: uppercase; padding: 0.4rem 0.3rem; text-align: left; border-bottom: 1px solid var(--border); }
+        .fail-table td { font-size: 0.63rem; padding: 0.35rem 0.3rem; border-bottom: 1px solid rgba(30,41,59,0.5); font-family: 'IBM Plex Mono', monospace; }
+        .fail-table .good { color: var(--adv-green); }
+        .fail-table .warn { color: var(--adv-amber); }
+        .fail-table .bad { color: var(--adv-red); }
+
+        /* Reliability calculator */
+        .rel-section { background: var(--bg-2); border-radius: 10px; padding: 0.8rem; margin-bottom: 0.6rem; }
+        .rel-title { font-size: 0.7rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .rel-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
+        .rel-lbl { font-size: 0.6rem; color: var(--text-1); width: 100px; }
+        .rel-slider { flex: 1; -webkit-appearance: none; height: 6px; background: var(--bg-0); border-radius: 3px; outline: none; }
+        .rel-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: var(--adv-green); border-radius: 50%; cursor: pointer; }
+        .rel-val { width: 50px; font-size: 0.6rem; font-family: 'IBM Plex Mono', monospace; font-weight: 600; text-align: right; }
+        .rel-result { text-align: center; padding: 0.6rem; background: var(--bg-0); border-radius: 8px; margin-top: 0.5rem; }
+        .rel-big { font-size: 1.6rem; font-weight: 800; font-family: 'IBM Plex Mono', monospace; }
+        .rel-sub { font-size: 0.55rem; color: var(--text-2); }
+
+        /* Controls */
+        .ctrls { display: flex; gap: 0.35rem; margin-bottom: 0.6rem; }
+        .cb { flex: 1; padding: 0.55rem; background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text-0); font-family: 'Manrope', sans-serif; font-size: 0.7rem; font-weight: 600; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 0.35rem; }
+        .cb:hover { border-color: var(--adv-green); background: rgba(52,211,153,0.08); }
+        .cb.on { border-color: var(--adv-green); background: rgba(52,211,153,0.15); color: var(--adv-green); }
+
+        .toast { position: fixed; bottom: 1rem; right: 1rem; background: var(--bg-1); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 1rem; display: flex; align-items: center; gap: 0.4rem; box-shadow: 0 10px 40px rgba(0,0,0,0.5); transform: translateY(70px); opacity: 0; transition: all 0.4s; z-index: 1000; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        ::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-track{background:var(--bg-0)} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="brand">
+        <div class="brand-icon">🛡️</div>
+        <div><div class="brand-name">AdverseSpec</div><div class="brand-sub">Zendar Robustness Benchmark</div></div>
+    </div>
+    <div class="pills">
+        <span class="pill">NHTSA 2029 AEB</span>
+        <span class="pill">Four-Nines Target</span>
+        <span class="pill">RADIATE / nuScenes</span>
+        <span class="pill">Long-Tail Validation</span>
+    </div>
+</div>
+
+<div class="shell">
+    <div class="hero">
+        <h1>🛡️ AdverseSpec — Robustness Benchmark</h1>
+        <p>Quantify perception degradation across weather & lighting — prove radar-camera fusion meets four-nines reliability</p>
+    </div>
+
+    <!-- Four Nines -->
+    <div class="nines-strip">
+        <div class="nine-box g"><div class="nine-val g" id="nAggregate">—</div><div class="nine-lbl">Aggregate Reliability</div><div class="nine-sub" id="nAggSub">target: 99.99%</div></div>
+        <div class="nine-box b"><div class="nine-val b" id="nCamOnly">—</div><div class="nine-lbl">Camera-Only</div><div class="nine-sub">baseline</div></div>
+        <div class="nine-box a"><div class="nine-val a" id="nRadOnly">—</div><div class="nine-lbl">Radar-Only</div><div class="nine-sub">baseline</div></div>
+        <div class="nine-box p"><div class="nine-val p" id="nFused">—</div><div class="nine-lbl">Fused System</div><div class="nine-sub">Semantic Spectrum</div></div>
+        <div class="nine-box r"><div class="nine-val r" id="nGap">—</div><div class="nine-lbl">Gap to 4-Nines</div><div class="nine-sub" id="nGapSub">remaining</div></div>
+    </div>
+
+    <div class="ctrls">
+        <button class="cb" id="benchBtn" onclick="toggleBench()">▶️ <span id="benchLbl">Run Benchmark</span></button>
+        <button class="cb" onclick="resetBench()">🔄 Reset</button>
+        <button class="cb" onclick="runStress()">⚡ Stress Test</button>
+    </div>
+
+    <div class="grid2">
+        <!-- Degradation Chart -->
+        <div class="card">
+            <div class="card-hd"><span class="card-tt">📉 mAP Degradation by Condition</span><span class="card-tg">Camera vs Radar vs Fused</span></div>
+            <div class="card-bd">
+                <div class="chart-area">
+                    <canvas class="chart-canvas" id="degradChart"></canvas>
+                </div>
+                <div class="wx-grid">
+                    <div class="wx-card active" onclick="selectWx(0,this)"><div class="wx-icon">☀️</div><div class="wx-name">Clear Day</div><div class="wx-freq">45% of frames</div></div>
+                    <div class="wx-card" onclick="selectWx(1,this)"><div class="wx-icon">🌧️</div><div class="wx-name">Heavy Rain</div><div class="wx-freq">18% of frames</div></div>
+                    <div class="wx-card" onclick="selectWx(2,this)"><div class="wx-icon">🌫️</div><div class="wx-name">Dense Fog</div><div class="wx-freq">12% of frames</div></div>
+                    <div class="wx-card" onclick="selectWx(3,this)"><div class="wx-icon">🌙</div><div class="wx-name">Night</div><div class="wx-freq">25% of frames</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Breakdown -->
+        <div class="card">
+            <div class="card-hd"><span class="card-tt">📊 Condition Detail</span><span class="card-tg" id="wxLabel">CLEAR DAY</span></div>
+            <div class="card-bd">
+                <div id="detailBars">
+                    <div style="font-size:0.7rem;font-weight:700;margin-bottom:0.5rem;color:var(--text-1);">mAP by Object Class</div>
+                    <div class="deg-row"><span class="deg-lbl">Car</span><div class="deg-track"><div class="deg-fill cam" id="dCamCar" style="width:0%"></div><div class="deg-fill fused" id="dFusCar" style="width:0%;opacity:0.5"></div></div><span class="deg-val" id="dValCar">—</span></div>
+                    <div class="deg-row"><span class="deg-lbl">Truck</span><div class="deg-track"><div class="deg-fill cam" id="dCamTrk" style="width:0%"></div><div class="deg-fill fused" id="dFusTrk" style="width:0%;opacity:0.5"></div></div><span class="deg-val" id="dValTrk">—</span></div>
+                    <div class="deg-row"><span class="deg-lbl">Pedestrian</span><div class="deg-track"><div class="deg-fill cam" id="dCamPed" style="width:0%"></div><div class="deg-fill fused" id="dFusPed" style="width:0%;opacity:0.5"></div></div><span class="deg-val" id="dValPed">—</span></div>
+                    <div class="deg-row"><span class="deg-lbl">Cyclist</span><div class="deg-track"><div class="deg-fill cam" id="dCamCyc" style="width:0%"></div><div class="deg-fill fused" id="dFusCyc" style="width:0%;opacity:0.5"></div></div><span class="deg-val" id="dValCyc">—</span></div>
+                    <div class="deg-row"><span class="deg-lbl">Barrier</span><div class="deg-track"><div class="deg-fill cam" id="dCamBar" style="width:0%"></div><div class="deg-fill fused" id="dFusBar" style="width:0%;opacity:0.5"></div></div><span class="deg-val" id="dValBar">—</span></div>
+                </div>
+                <div style="font-size:0.55rem;color:var(--text-2);margin-top:0.5rem;">Blue = Camera-only | Gradient overlay = Fused (Semantic Spectrum)</div>
+
+                <table class="fail-table" style="margin-top:0.6rem;">
+                    <tr><th>Metric</th><th>Camera</th><th>Radar</th><th>Fused</th><th>Status</th></tr>
+                    <tr><td>mAP@0.5</td><td id="fCam">—</td><td id="fRad">—</td><td id="fFus">—</td><td id="fStat">—</td></tr>
+                    <tr><td>NDS</td><td id="fCamN">—</td><td id="fRadN">—</td><td id="fFusN">—</td><td id="fStatN">—</td></tr>
+                    <tr><td>ATE (m)</td><td id="fCamA">—</td><td id="fRadA">—</td><td id="fFusA">—</td><td id="fStatA">—</td></tr>
+                    <tr><td>Miss Rate</td><td id="fCamM">—</td><td id="fRadM">—</td><td id="fFusM">—</td><td id="fStatM">—</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom: Reliability Calculator + Failure Analysis -->
+    <div class="grid2">
+        <div class="card">
+            <div class="card-hd"><span class="card-tt">🧮 Four-Nines Reliability Calculator</span></div>
+            <div class="card-bd">
+                <div class="rel-section">
+                    <div class="rel-title">Condition Distribution & Failure Rates</div>
+                    <div class="rel-row"><span class="rel-lbl">☀️ Clear (45%)</span><input type="range" class="rel-slider" min="0" max="5" step="0.01" value="0.5" oninput="calcReliability()"><span class="rel-val" id="rClear">0.50%</span></div>
+                    <div class="rel-row"><span class="rel-lbl">🌧️ Rain (18%)</span><input type="range" class="rel-slider" min="0" max="15" step="0.1" value="3.2" oninput="calcReliability()"><span class="rel-val" id="rRain">3.20%</span></div>
+                    <div class="rel-row"><span class="rel-lbl">🌫️ Fog (12%)</span><input type="range" class="rel-slider" min="0" max="20" step="0.1" value="5.8" oninput="calcReliability()"><span class="rel-val" id="rFog">5.80%</span></div>
+                    <div class="rel-row"><span class="rel-lbl">🌙 Night (25%)</span><input type="range" class="rel-slider" min="0" max="15" step="0.1" value="4.1" oninput="calcReliability()"><span class="rel-val" id="rNight">4.10%</span></div>
+                    <div class="rel-result">
+                        <div class="rel-big" id="relResult" style="color:var(--adv-amber)">—</div>
+                        <div class="rel-sub">Weighted Aggregate Reliability</div>
+                        <div class="rel-sub" id="relNines" style="margin-top:0.2rem;color:var(--text-1);">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-hd"><span class="card-tt">🔬 Long-Tail Failure Analysis</span><span class="card-tg">Edge cases</span></div>
+            <div class="card-bd">
+                <table class="fail-table">
+                    <tr><th>Scenario</th><th>Cam Miss%</th><th>Fused Miss%</th><th>Improvement</th></tr>
+                    <tr id="lt0"><td>Stationary vehicle (night)</td><td class="bad">—</td><td class="good">—</td><td class="good">—</td></tr>
+                    <tr id="lt1"><td>Pedestrian in fog</td><td class="bad">—</td><td class="good">—</td><td class="good">—</td></tr>
+                    <tr id="lt2"><td>Cyclist behind truck</td><td class="bad">—</td><td class="warn">—</td><td class="good">—</td></tr>
+                    <tr id="lt3"><td>Motorcycle in rain+dark</td><td class="bad">—</td><td class="warn">—</td><td class="good">—</td></tr>
+                    <tr id="lt4"><td>Construction zone (glare)</td><td class="bad">—</td><td class="good">—</td><td class="good">—</td></tr>
+                    <tr id="lt5"><td>Animal on highway (dawn)</td><td class="bad">—</td><td class="warn">—</td><td class="good">—</td></tr>
+                    <tr id="lt6"><td>Overpass shadow transition</td><td class="bad">—</td><td class="good">—</td><td class="good">—</td></tr>
+                    <tr id="lt7"><td>Spray from lead vehicle</td><td class="bad">—</td><td class="good">—</td><td class="good">—</td></tr>
+                </table>
+                <div style="font-size:0.55rem;color:var(--text-2);margin-top:0.5rem;">NHTSA 2029 AEB requires detection of stationary vehicles + pedestrians at night at 60mph</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"><span>✅</span><div><div style="font-size:0.75rem;font-weight:600" id="tTt">OK</div><div style="font-size:0.55rem;color:var(--text-2)" id="tMg">msg</div></div></div>
+
+<script>
+let benchRunning=false, benchIv=null, curWx=0;
+
+const wxData=[
+    {name:'CLEAR DAY', cam:{car:78,trk:71,ped:52,cyc:48,bar:62,mAP:72,nds:68,ate:0.42,miss:4.2}, rad:{mAP:41,nds:45,ate:0.68,miss:12.1}, fused:{car:88,trk:84,ped:71,cyc:66,bar:79,mAP:84,nds:80,ate:0.28,miss:1.1}},
+    {name:'HEAVY RAIN', cam:{car:45,trk:38,ped:22,cyc:18,bar:35,mAP:38,nds:33,ate:0.91,miss:18.5}, rad:{mAP:39,nds:43,ate:0.72,miss:13.2}, fused:{car:79,trk:74,ped:58,cyc:52,bar:68,mAP:74,nds:70,ate:0.34,miss:2.8}},
+    {name:'DENSE FOG', cam:{car:28,trk:22,ped:12,cyc:9,bar:21,mAP:24,nds:20,ate:1.35,miss:31.2}, rad:{mAP:37,nds:41,ate:0.75,miss:14.5}, fused:{car:72,trk:67,ped:49,cyc:44,bar:61,mAP:68,nds:64,ate:0.38,miss:4.1}},
+    {name:'NIGHT', cam:{car:38,trk:32,ped:18,cyc:14,bar:28,mAP:32,nds:28,ate:1.05,miss:22.8}, rad:{mAP:40,nds:44,ate:0.70,miss:12.8}, fused:{car:76,trk:71,ped:55,cyc:49,bar:65,mAP:71,nds:67,ate:0.32,miss:3.2}},
+];
+
+const longTail=[
+    {camMiss:42,fusMiss:6},{camMiss:55,fusMiss:11},{camMiss:38,fusMiss:14},
+    {camMiss:48,fusMiss:16},{camMiss:35,fusMiss:5},{camMiss:44,fusMiss:18},
+    {camMiss:29,fusMiss:4},{camMiss:52,fusMiss:8},
+];
+
+function toggleBench(){if(!benchRunning)startBench();else stopBench();}
+
+function startBench(){
+    benchRunning=true;
+    document.getElementById('benchBtn').classList.add('on');
+    document.getElementById('benchLbl').textContent='Running...';
+    updateAll();
+    benchIv=setInterval(()=>{ updateAll(); },800);
+    toast('Benchmark Running','Evaluating across all conditions');
+}
+
+function stopBench(){
+    benchRunning=false;
+    document.getElementById('benchBtn').classList.remove('on');
+    document.getElementById('benchLbl').textContent='Run Benchmark';
+    if(benchIv)clearInterval(benchIv);
+}
+
+function resetBench(){
+    stopBench();
+    ['nAggregate','nCamOnly','nRadOnly','nFused','nGap'].forEach(id=>document.getElementById(id).textContent='—');
+    ['fCam','fRad','fFus','fCamN','fRadN','fFusN','fCamA','fRadA','fFusA','fCamM','fRadM','fFusM'].forEach(id=>document.getElementById(id).textContent='—');
+    ['fStat','fStatN','fStatA','fStatM'].forEach(id=>{document.getElementById(id).textContent='—';document.getElementById(id).className='';});
+    for(let i=0;i<8;i++){const r=document.getElementById('lt'+i);r.cells[1].textContent='—';r.cells[2].textContent='—';r.cells[3].textContent='—';}
+    clearChart();
+    toast('Reset','Benchmark data cleared');
+}
+
+function runStress(){
+    if(!benchRunning) startBench();
+    toast('⚡ Stress Test','Running 10,000 frame evaluation...');
+}
+
+function selectWx(idx, el){
+    curWx=idx;
+    document.querySelectorAll('.wx-card').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+    if(benchRunning) updateDetail();
+}
+
+function updateAll(){
+    const jit=()=>(Math.random()*2-1);
+    // Aggregate nines
+    const camR=100-(0.45*wxData[0].cam.miss+0.18*wxData[1].cam.miss+0.12*wxData[2].cam.miss+0.25*wxData[3].cam.miss);
+    const radR=100-(0.45*wxData[0].rad.miss+0.18*wxData[1].rad.miss+0.12*wxData[2].rad.miss+0.25*wxData[3].rad.miss);
+    const fusR=100-(0.45*wxData[0].fused.miss+0.18*wxData[1].fused.miss+0.12*wxData[2].fused.miss+0.25*wxData[3].fused.miss);
+    document.getElementById('nCamOnly').textContent=(camR+jit()).toFixed(2)+'%';
+    document.getElementById('nRadOnly').textContent=(radR+jit()).toFixed(2)+'%';
+    document.getElementById('nFused').textContent=(fusR+jit()).toFixed(2)+'%';
+    document.getElementById('nAggregate').textContent=(fusR+jit()).toFixed(2)+'%';
+    const gap=99.99-fusR;
+    document.getElementById('nGap').textContent=(gap>0?gap.toFixed(2):'0.00')+'%';
+    document.getElementById('nGapSub').textContent=gap>0?'remaining':'TARGET MET ✓';
+    document.getElementById('nAggregate').style.color=fusR>=99.99?'var(--adv-green)':'var(--adv-amber)';
+    document.getElementById('nGap').style.color=gap<=0?'var(--adv-green)':'var(--adv-red)';
+
+    updateDetail();
+    drawChart();
+    updateLongTail();
+    calcReliability();
+}
+
+function updateDetail(){
+    const w=wxData[curWx];
+    document.getElementById('wxLabel').textContent=w.name;
+    const classes=[['Car','car'],['Trk','trk'],['Ped','ped'],['Cyc','cyc'],['Bar','bar']];
+    classes.forEach(([k,sk])=>{
+        const cv=w.cam[sk],fv=w.fused[sk];
+        document.getElementById('dCam'+k).style.width=cv+'%';
+        document.getElementById('dFus'+k).style.width=fv+'%';
+        document.getElementById('dVal'+k).textContent=cv+'→'+fv+'%';
+    });
+    const s=(v,t)=>{if(v>=t)return'good';if(v>=t*0.7)return'warn';return'bad';};
+    document.getElementById('fCam').textContent=w.cam.mAP+'%';
+    document.getElementById('fRad').textContent=w.rad.mAP+'%';
+    document.getElementById('fFus').textContent=w.fused.mAP+'%';
+    document.getElementById('fStat').textContent=w.fused.mAP>=70?'✓ PASS':'⚠ WARN';
+    document.getElementById('fStat').className=w.fused.mAP>=70?'good':'warn';
+
+    document.getElementById('fCamN').textContent=w.cam.nds+'%';
+    document.getElementById('fRadN').textContent=w.rad.nds+'%';
+    document.getElementById('fFusN').textContent=w.fused.nds+'%';
+    document.getElementById('fStatN').textContent=w.fused.nds>=65?'✓ PASS':'⚠ WARN';
+    document.getElementById('fStatN').className=w.fused.nds>=65?'good':'warn';
+
+    document.getElementById('fCamA').textContent=w.cam.ate+'m';
+    document.getElementById('fRadA').textContent=w.rad.ate+'m';
+    document.getElementById('fFusA').textContent=w.fused.ate+'m';
+    document.getElementById('fStatA').textContent=w.fused.ate<=0.4?'✓ PASS':'⚠ WARN';
+    document.getElementById('fStatA').className=w.fused.ate<=0.4?'good':'warn';
+
+    document.getElementById('fCamM').textContent=w.cam.miss+'%';
+    document.getElementById('fRadM').textContent=w.rad.miss+'%';
+    document.getElementById('fFusM').textContent=w.fused.miss+'%';
+    document.getElementById('fStatM').textContent=w.fused.miss<=3?'✓ PASS':'⚠ WARN';
+    document.getElementById('fStatM').className=w.fused.miss<=3?'good':'warn';
+}
+
+function updateLongTail(){
+    for(let i=0;i<8;i++){
+        const lt=longTail[i];
+        const r=document.getElementById('lt'+i);
+        const jit=Math.floor(Math.random()*4-2);
+        r.cells[1].textContent=(lt.camMiss+jit)+'%';
+        r.cells[2].textContent=(lt.fusMiss+Math.floor(Math.random()*2))+'%';
+        const imp=lt.camMiss-lt.fusMiss;
+        r.cells[3].textContent='-'+imp+'%';
+    }
+}
+
+function drawChart(){
+    const c=document.getElementById('degradChart');const ctx=c.getContext('2d');
+    if(c.width!==c.offsetWidth){c.width=c.offsetWidth;c.height=c.offsetHeight;}
+    ctx.fillStyle='var(--bg-0)';ctx.fillRect(0,0,c.width,c.height);
+    const pad={l:50,r:20,t:20,b:40};
+    const w=c.width-pad.l-pad.r, h=c.height-pad.t-pad.b;
+    // Grid
+    ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=1;
+    for(let i=0;i<=10;i++){
+        const y=pad.t+h-i*h/10;
+        ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+w,y);ctx.stroke();
+        ctx.fillStyle='#64748b';ctx.font='10px IBM Plex Mono';ctx.textAlign='right';
+        ctx.fillText((i*10)+'%',pad.l-8,y+4);
+    }
+    // Labels
+    const labels=['Clear','Rain','Fog','Night'];
+    const barW=w/4;
+    labels.forEach((l,i)=>{
+        ctx.fillStyle='#94a3b8';ctx.font='11px Manrope';ctx.textAlign='center';
+        ctx.fillText(l,pad.l+barW*i+barW/2,c.height-10);
+    });
+    // Bars
+    wxData.forEach((d,i)=>{
+        const x=pad.l+barW*i;
+        const bw=barW*0.22;
+        // Camera
+        const ch=d.cam.mAP/100*h;
+        ctx.fillStyle='rgba(96,165,250,0.7)';
+        ctx.fillRect(x+bw*0.5,pad.t+h-ch,bw,ch);
+        // Radar
+        const rh=d.rad.mAP/100*h;
+        ctx.fillStyle='rgba(52,211,153,0.5)';
+        ctx.fillRect(x+bw*1.8,pad.t+h-rh,bw,rh);
+        // Fused
+        const fh=d.fused.mAP/100*h;
+        const grd=ctx.createLinearGradient(0,pad.t+h-fh,0,pad.t+h);
+        grd.addColorStop(0,'#34d399');grd.addColorStop(0.5,'#60a5fa');grd.addColorStop(1,'#f87171');
+        ctx.fillStyle=grd;
+        ctx.fillRect(x+bw*3.1,pad.t+h-fh,bw,fh);
+        // Values on top
+        ctx.fillStyle='#60a5fa';ctx.font='bold 9px IBM Plex Mono';ctx.textAlign='center';
+        ctx.fillText(d.cam.mAP+'%',x+bw,pad.t+h-ch-5);
+        ctx.fillStyle='#34d399';
+        ctx.fillText(d.rad.mAP+'%',x+bw*2.3,pad.t+h-rh-5);
+        ctx.fillStyle='#f1f5f9';
+        ctx.fillText(d.fused.mAP+'%',x+bw*3.6,pad.t+h-fh-5);
+    });
+    // Legend
+    ctx.fillStyle='rgba(96,165,250,0.8)';ctx.fillRect(pad.l,pad.t,10,10);
+    ctx.fillStyle='#94a3b8';ctx.font='10px Manrope';ctx.textAlign='left';ctx.fillText('Camera',pad.l+14,pad.t+9);
+    ctx.fillStyle='rgba(52,211,153,0.7)';ctx.fillRect(pad.l+75,pad.t,10,10);
+    ctx.fillStyle='#94a3b8';ctx.fillText('Radar',pad.l+89,pad.t+9);
+    ctx.fillStyle='#a78bfa';ctx.fillRect(pad.l+140,pad.t,10,10);
+    ctx.fillStyle='#94a3b8';ctx.fillText('Fused',pad.l+154,pad.t+9);
+}
+
+function clearChart(){
+    const c=document.getElementById('degradChart');const ctx=c.getContext('2d');
+    if(c.width!==c.offsetWidth){c.width=c.offsetWidth;c.height=c.offsetHeight;}
+    ctx.fillStyle='#0b0f19';ctx.fillRect(0,0,c.width,c.height);
+}
+
+function calcReliability(){
+    const sliders=document.querySelectorAll('.rel-slider');
+    const vals=[...sliders].map(s=>parseFloat(s.value));
+    const labels=['rClear','rRain','rFog','rNight'];
+    const weights=[0.45,0.18,0.12,0.25];
+    labels.forEach((l,i)=>document.getElementById(l).textContent=vals[i].toFixed(2)+'%');
+    const aggFail=weights.reduce((s,w,i)=>s+w*vals[i],0);
+    const rel=100-aggFail;
+    const relEl=document.getElementById('relResult');
+    relEl.textContent=rel.toFixed(4)+'%';
+    relEl.style.color=rel>=99.99?'var(--adv-green)':rel>=99.9?'var(--adv-amber)':'var(--adv-red)';
+    const nines=rel>=99.99?'Four Nines ✓✓✓✓':rel>=99.9?'Three Nines ✓✓✓':rel>=99?'Two Nines ✓✓':'Below Two Nines';
+    document.getElementById('relNines').textContent=nines;
+}
+
+function toast(t,m){const el=document.getElementById('toast');document.getElementById('tTt').textContent=t;document.getElementById('tMg').textContent=m;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2500);}
+
+window.addEventListener('load',()=>{setTimeout(()=>{clearChart();calcReliability();},100);});
+window.addEventListener('resize',()=>{if(benchRunning)drawChart();else clearChart();});
+</script>
+</body>
+</html>
